@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GREEN-API Test Task</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            display: flex;
+            gap: 30px;
+            width: 100%;
+            max-width: 900px;
+        }
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .block {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        button {
+            padding: 10px;
+            background-color: #f8f9fa;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #e2e6ea;
+        }
+        #responseArea {
+            flex: 1;
+            width: 100%;
+            min-height: 400px;
+            font-family: monospace;
+            background-color: #f9f9f9;
+            white-space: pre-wrap;
+        }
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="left-panel">
+            <div class="block">
+                <input type="text" id="idInstance" placeholder="idInstance">
+                <input type="text" id="apiTokenInstance" placeholder="ApiTokenInstance">
+            </div>
+
+            <div class="block">
+                <button onclick="getSettings()">getSettings</button>
+            </div>
+
+            <div class="block">
+                <button onclick="getStateInstance()">getStateInstance</button>
+            </div>
+
+            <div class="block">
+                <input type="text" id="phoneMessage" placeholder="77771234567">
+                <textarea id="textMessage" placeholder="Hello World!"></textarea>
+                <button onclick="sendMessage()">sendMessage</button>
+            </div>
+
+            <div class="block">
+                <input type="text" id="phoneFile" placeholder="77771234567">
+                <input type="text" id="urlFile" placeholder="https://my.site.com/img/horse.png">
+                <button onclick="sendFileByUrl()">sendFileByUrl</button>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <label for="responseArea">Ответ:</label>
+            <textarea id="responseArea" readonly></textarea>
+        </div>
+    </div>
+
+    <script>
+        // Функция для определения базового URL API (зависит от первых 4 цифр idInstance)
+        function getBaseUrl(idInstance) {
+            const prefix = idInstance ? idInstance.substring(0, 4) : '';
+            return prefix ? https://${prefix}.api.greenapi.com : 'https://api.green-api.com';
+        }
+
+        // Получение учетных данных из полей ввода
+        function getCredentials() {
+            return {
+                idInstance: document.getElementById('idInstance').value.trim(),
+                apiTokenInstance: document.getElementById('apiTokenInstance').value.trim()
+            };
+        }
+
+        // Вывод ответа в текстовое поле
+        function displayResponse(data) {
+            const responseArea = document.getElementById('responseArea');
+            responseArea.value = JSON.stringify(data, null, 4);
+        }
+
+        function displayError(error) {
+		 const responseArea = document.getElementById('responseArea');
+            responseArea.value = "Ошибка запроса:\n" + error.message;
+        }
+
+        // 1. Метод getSettings
+        async function getSettings() {
+            const { idInstance, apiTokenInstance } = getCredentials();
+            if (!idInstance || !apiTokenInstance) return alert('Введите idInstance и ApiTokenInstance');
+
+            const url = ${getBaseUrl(idInstance)}/waInstance${idInstance}/getSettings/${apiTokenInstance};
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                displayResponse(data);
+            } catch (error) {
+                displayError(error);
+            }
+        }
+
+        // 2. Метод getStateInstance
+        async function getStateInstance() {
+            const { idInstance, apiTokenInstance } = getCredentials();
+            if (!idInstance || !apiTokenInstance) return alert('Введите idInstance и ApiTokenInstance');
+
+            const url = ${getBaseUrl(idInstance)}/waInstance${idInstance}/getStateInstance/${apiTokenInstance};
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                displayResponse(data);
+            } catch (error) {
+                displayError(error);
+            }
+        }
+
+        // 3. Метод sendMessage
+        async function sendMessage() {
+            const { idInstance, apiTokenInstance } = getCredentials();
+            if (!idInstance || !apiTokenInstance) return alert('Введите idInstance и ApiTokenInstance');
+
+            let phone = document.getElementById('phoneMessage').value.trim();
+            const message = document.getElementById('textMessage').value;
+
+            if (!phone) return alert('Введите номер телефона');
+            // GREEN-API требует постфикс @c.us для обычных номеров
+            if (!phone.includes('@')) {
+                phone += '@c.us';
+            }
+
+            const url = ${getBaseUrl(idInstance)}/waInstance${idInstance}/sendMessage/${apiTokenInstance};
+            const payload = {
+                chatId: phone,
+                message: message
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                displayResponse(data);
+            } catch (error) {
+                displayError(error);
+            }
+        }
+
+        // 4. Метод sendFileByUrl
+        async function sendFileByUrl() {
+            const { idInstance, apiTokenInstance } = getCredentials();
+            if (!idInstance || !apiTokenInstance) return alert('Введите idInstance и ApiTokenInstance');
+
+            let phone = document.getElementById('phoneFile').value.trim();
+            const urlFile = document.getElementById('urlFile').value.trim();
+
+            if (!phone) return alert('Введите номер телефона');
+            if (!urlFile) return alert('Введите ссылку на файл');
+            
+            if (!phone.includes('@')) {
+                phone += '@c.us';
+            }
+
+            // Извлечение имени файла из ссылки (или использование дефолтного)
+            const fileName = urlFile.split('/').pop() || 'file.jpg';
+
+            const url = ${getBaseUrl(idInstance)}/waInstance${idInstance}/sendFileByUrl/${apiTokenInstance};
+            const payload = {
+                chatId: phone,
+                urlFile: urlFile,
+                fileName: fileName
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                displayResponse(data);
+            } catch (error) {
+	 displayError(error);
+            }
+        }
+    </script>
+</body>
+</html>
